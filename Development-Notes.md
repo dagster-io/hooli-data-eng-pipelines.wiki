@@ -24,5 +24,16 @@ s3 = dev.client('s3', region_name = self._region_name)
 ```
 
 Branching Locally:
-- To test the branch deployment locally, run `export DAGSTER_CLOUD_IS_BRANCH_DEPLOYMENT=1` prior to launching dagit. You can get secrets from the Kubernetes cluster following the instructions at: `github.com/dagster/internal/tree/master/python_modules/purina/README.md`. 
+- To test the branch deployment locally, run `export DAGSTER_CLOUD_IS_BRANCH_DEPLOYMENT=1` prior to launching dagit. 
 
+SES Alerting: 
+- One of the sensors sends an alert email via SES if either asset with a freshness policy is delayed more than 2 minutes. Right now the SES setup is hard-coded to send an email to lopp@elementl.com from lopp@elementl.com using SES configured in the AWS user-cloud us-west-2. To run locally you'll need to set the environment variables SMTP_USERNAME and SMTP_PASSWORD to the username and password of the SES credentials, which you can also pull from the k8s secret.
+
+Secrets:
+- Secrets are made available as environment variables via a secret in the hooli-user-cluster. To get secrets:
+1. Be sure you are setup with the appropriate k8s contexts (documented in the internal infrastructure guide)
+2. kubectl --context hooli-user-cluster --namespace data-eng-prod  get secret demo-secrets --template="{{ .data.SNOWFLAKE_USER }}" | base64 -d
+prod
+- To set a new secret
+1. Base64 encode the value: echo -n "my-secret-value" | base64
+2. Add the value to the k8s secret: kubectl --context hooli-user-cluster --namespace data-eng-prod edit secret demo-secrets
