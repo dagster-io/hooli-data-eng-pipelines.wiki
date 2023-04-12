@@ -29,6 +29,25 @@ Branching Locally:
 SES Alerting: 
 - One of the sensors sends an alert email via SES if either asset with a freshness policy is delayed more than 2 minutes. Right now the SES setup is hard-coded to send an email to lopp@elementl.com from lopp@elementl.com using SES configured in the AWS user-cloud us-west-2. To run locally you'll need to set the environment variables SMTP_USERNAME and SMTP_PASSWORD to the username and password of the SES credentials, which you can also pull from the k8s secret.
 
+Backfills:
+If you make a code change you may need to run a backfill. I recommend following this process:
+- Temporarily disable the scheduled job and freshness sla sensor
+- Launch a backfill run without flakiness. This can be done via the launchpad. Supply
+
+```
+resources:
+  data_api:
+    config:
+      flaky: False
+```
+
+Also down select by searching for "orders" "users"
+
+Finally, supply the tags `dagster/asset_partition_range_start` equal to 2022-04-11-00:00 and `dagster/asset_partition_range_end` equal to <current date>.
+
+- Once orders and users and backfilled you will need to launch a backfill for the dbt assets that uses multiple runs. 
+- After the backfill is complete, re-enable the sensors and schedules
+
 Secrets:
 - Secrets are made available as environment variables via a secret in the hooli-user-cluster. To get secrets:
 1. Be sure you are setup with the appropriate k8s contexts (documented in the internal infrastructure guide)
